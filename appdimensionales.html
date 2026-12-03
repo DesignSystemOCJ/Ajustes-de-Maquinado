@@ -10,6 +10,104 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Estilos CSS Personalizados si los requieres -->
   <link rel="stylesheet" href="appmaquinado.css">
+
+  <style>
+    /* Transición física tipo acordeón horizontal de la imagen de referencia */
+    .bloque-card {
+      transition: 
+        flex 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.4s ease,
+        box-shadow 0.4s ease,
+        border-color 0.3s ease;
+    }
+
+    /* Contenido expandido (descripción + celdas) */
+    .bloque-contenido-expandido {
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: 
+        opacity 0.35s ease,
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bloque-card.is-expanded .bloque-contenido-expandido,
+    .bloque-card:hover .bloque-contenido-expandido {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      transition-delay: 0.12s;
+    }
+
+    /* Título compacto cuando la tarjeta está cerrada */
+    .bloque-titulo-compacto {
+      transition: opacity 0.25s ease, transform 0.35s ease;
+    }
+
+    .bloque-card.is-expanded .bloque-titulo-compacto,
+    .bloque-card:hover .bloque-titulo-compacto {
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+    }
+
+    /* Micro-elevación en botones de celda */
+    .celda-btn {
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .celda-btn:hover {
+      transform: translateY(-2px);
+    }
+
+/* ============================================================
+   Efecto de elevación ("arriba vs. abajo") en hover de cards
+   ============================================================ */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .op-list,
+  .menu-grid {
+    position: relative;
+  }
+
+  .op-card,
+  .menu-card {
+    position: relative;
+    z-index: 1;
+    transform: translateZ(0);
+    transition:
+      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      border-color 0.18s ease,
+      background-color 0.18s ease;
+  }
+
+  /* Tarjeta activa: sube y destaca por encima */
+  .op-card:hover,
+  .menu-card:hover {
+    z-index: 5;
+    transform: translateY(-4px) scale(1.015);
+    box-shadow:
+      0 14px 28px -6px rgb(23 32 46 / 0.18),
+      0 4px 10px -2px rgb(31 86 224 / 0.12);
+    opacity: 1;
+  }
+
+  /* Cuando se pasa el mouse por alguna card, las demás bajan ligeramente */
+  .op-list:has(.op-card:hover) .op-card:not(:hover),
+  .menu-grid:has(.menu-card:hover) .menu-card:not(:hover) {
+    z-index: 0;
+    transform: translateY(1px) scale(0.988);
+    opacity: 0.72;
+    box-shadow: none;
+  }
+
+  /* Mantener la tarjeta seleccionada claramente visible */
+  .op-card.seleccionada,
+  .op-card[aria-pressed="true"] {
+    z-index: 2;
+  }
+}
+  </style>
 </head>
 <body class="bg-gradient-to-br from-slate-50 via-slate-100 to-slate-200 text-slate-800 p-4 sm:p-6 min-h-screen">
 
@@ -23,7 +121,7 @@
           Distribución de Bloques y Celdas
         </h1>
         <p class="text-xs text-slate-500 mt-1 font-medium">
-          Pase el mouse sobre un bloque para desplegar sus celdas, haga clic en una celda para subir documentos y ver su historial.
+          Desliza el cursor sobre los paneles para expandir el bloque y seleccionar una celda
         </p>
       </div>
       
@@ -35,155 +133,316 @@
       </div>
     </header>
 
-    <!-- 2. CONTENEDOR EN UNA SOLA LÍNEA SIN SCROLL Y TARJETAS MÁS ALTAS -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-9 gap-3 pt-1 items-start" id="contenedorBloques">
+    <!-- 2. MARCO CONTENEDOR ESTILO ACCORDION EXPANDING CARDS (MODO CLARO) -->
+    <div class="bg-white/60 backdrop-blur-md p-2.5 rounded-3xl border border-slate-200/80 shadow-sm">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:flex lg:flex-row gap-2.5" id="contenedorBloques">
 
-      <!-- BLOQUE 1 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque1Detalle', this)" onmouseleave="ocultarBloque('bloque1Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B1</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 1</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celda individual de control primario.</p>
-        </div>
-        <div id="bloque1Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C01', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda">
-            <span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C01</span>
+        <!-- BLOQUE 1 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.4] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-blue-50/40 to-indigo-100/60 hover:from-white hover:via-blue-50/70 hover:to-blue-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque1Detalle', this)" onmouseleave="ocultarBloque('bloque1Detalle', this)">
+          <!-- Imagen de fondo con oscurecimiento progresivo al hacer hover -->
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <!-- Decoración luminosa superior -->
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-blue-400/15 blur-2xl group-hover:bg-blue-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <!-- Encabezado superior -->
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B1</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">1 Celda</span>
+          </div>
+
+          <!-- Estado Compacto (Visible cuando está cerrada) -->
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 1</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <!-- Estado Expandido (Visible al hacer hover) -->
+          <div id="bloque1Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 1</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celda individual de control primario.</p>
+            </div>
+            <div class="flex flex-col gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C01', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2.5 px-3 rounded-xl text-center shadow-2xs group/celda flex items-center justify-center gap-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-500 group-hover/celda:bg-white"></span>
+                <span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C01</span>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- BLOQUE 2 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque2Detalle', this)" onmouseleave="ocultarBloque('bloque2Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B2</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 2</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 2 y 3.</p>
-        </div>
-        <div id="bloque2Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C02', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C02</span></div>
-          <div onclick="seleccionarCelda('C03', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C03</span></div>
-        </div>
-      </div>
+        <!-- BLOQUE 2 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.4] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-sky-50/50 to-blue-100/60 hover:from-white hover:via-sky-50/80 hover:to-blue-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque2Detalle', this)" onmouseleave="ocultarBloque('bloque2Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-sky-400/15 blur-2xl group-hover:bg-sky-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
-      <!-- BLOQUE 3 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque3Detalle', this)" onmouseleave="ocultarBloque('bloque3Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B3</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 3</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 4 y 5.</p>
-        </div>
-        <div id="bloque3Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C04', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C04</span></div>
-          <div onclick="seleccionarCelda('C05', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C05</span></div>
-        </div>
-      </div>
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B2</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">2 Celdas</span>
+          </div>
 
-      <!-- BLOQUE 4 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque4Detalle', this)" onmouseleave="ocultarBloque('bloque4Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B4</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 4</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 6, 16, 33 y 34.</p>
-        </div>
-        <div id="bloque4Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C06', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C06</span></div>
-          <div onclick="seleccionarCelda('C16', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C16</span></div>
-          <div onclick="seleccionarCelda('C33', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C33</span></div>
-          <div onclick="seleccionarCelda('C34', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C34</span></div>
-        </div>
-      </div>
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 2</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
 
-      <!-- BLOQUE 5 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque5Detalle', this)" onmouseleave="ocultarBloque('bloque5Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B5</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 5</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 7, 8, 12, 13, 17 y 18.</p>
+          <div id="bloque2Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 2</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 2 y 3.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C02', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2.5 px-2 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C02</span></div>
+              <div onclick="seleccionarCelda('C03', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2.5 px-2 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C03</span></div>
+            </div>
+          </div>
         </div>
-        <div id="bloque5Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C07', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C07</span></div>
-          <div onclick="seleccionarCelda('C08', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C08</span></div>
-          <div onclick="seleccionarCelda('C12', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C12</span></div>
-          <div onclick="seleccionarCelda('C13', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C13</span></div>
-          <div onclick="seleccionarCelda('C17', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C17</span></div>
-          <div onclick="seleccionarCelda('C18', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C18</span></div>
-        </div>
-      </div>
 
-      <!-- BLOQUE 6 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque6Detalle', this)" onmouseleave="ocultarBloque('bloque6Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B6</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 6</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 9, 10, 14, 15, 19 y 20.</p>
-        </div>
-        <div id="bloque6Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C09', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C09</span></div>
-          <div onclick="seleccionarCelda('C10', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C10</span></div>
-          <div onclick="seleccionarCelda('C14', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C14</span></div>
-          <div onclick="seleccionarCelda('C15', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C15</span></div>
-          <div onclick="seleccionarCelda('C19', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C19</span></div>
-          <div onclick="seleccionarCelda('C20', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C20</span></div>
-        </div>
-      </div>
+        <!-- BLOQUE 3 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.4] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-indigo-50/40 to-blue-100/60 hover:from-white hover:via-indigo-50/70 hover:to-indigo-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque3Detalle', this)" onmouseleave="ocultarBloque('bloque3Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-indigo-400/15 blur-2xl group-hover:bg-indigo-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
-      <!-- BLOQUE 7 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque7Detalle', this)" onmouseleave="ocultarBloque('bloque7Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B7</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 7</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 21, 26, 35 y 36.</p>
-        </div>
-        <div id="bloque7Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C21', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C21</span></div>
-          <div onclick="seleccionarCelda('C26', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C26</span></div>
-          <div onclick="seleccionarCelda('C35', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C35</span></div>
-          <div onclick="seleccionarCelda('C36', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C36</span></div>
-        </div>
-      </div>
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B3</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">2 Celdas</span>
+          </div>
 
-      <!-- BLOQUE 8 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque8Detalle', this)" onmouseleave="ocultarBloque('bloque8Detalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B8</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 8</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 22, 23, 27 y 28.</p>
-        </div>
-        <div id="bloque8Detalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C22', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C22</span></div>
-          <div onclick="seleccionarCelda('C23', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C23</span></div>
-          <div onclick="seleccionarCelda('C27', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C27</span></div>
-          <div onclick="seleccionarCelda('C28', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C28</span></div>
-        </div>
-      </div>
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 3</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
 
-      <!-- BLOQUE 9 -->
-      <div class="bloque-card bg-white/90 backdrop-blur-sm rounded-2xl p-4 shadow-xs hover:shadow-xl border border-slate-200/80 hover:border-blue-400 transition-all duration-300 flex flex-col justify-between min-h-[160px] cursor-pointer group min-w-0 relative overflow-hidden" onmouseenter="mostrarBloque('bloque7bDetalle', this)" onmouseleave="ocultarBloque('bloque7bDetalle', this)">
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity"></div>
-        <div class="text-center">
-          <span class="inline-block px-2.5 py-1 rounded-xl bg-blue-50 text-blue-600 mb-2 group-hover:scale-110 transition-transform font-bold text-xs">📦 B9</span>
-          <h3 class="font-extrabold text-slate-900 text-base tracking-tight">Bloque 9</h3>
-          <p class="text-xs text-slate-500 mt-1.5 leading-tight font-medium">Celdas 24, 25, 29 y 30.</p>
+          <div id="bloque3Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 3</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 4 y 5.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C04', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2.5 px-2 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C04</span></div>
+              <div onclick="seleccionarCelda('C05', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2.5 px-2 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C05</span></div>
+            </div>
+          </div>
         </div>
-        <div id="bloque7bDetalle" class="bloque-detalle hidden flex flex-col gap-1.5 pt-3 border-t border-slate-100 mt-2">
-          <div onclick="seleccionarCelda('C24', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C24</span></div>
-          <div onclick="seleccionarCelda('C25', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C25</span></div>
-          <div onclick="seleccionarCelda('C29', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C29</span></div>
-          <div onclick="seleccionarCelda('C30', event)" class="bg-slate-50/80 hover:bg-blue-600 hover:text-white border border-slate-200/80 hover:border-blue-600 py-2 px-1 rounded-xl text-center transition shadow-2xs group/celda"><span class="text-xs font-bold text-slate-700 group-hover/celda:text-white">C30</span></div>
-        </div>
-      </div>
 
+        <!-- BLOQUE 4 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.6] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-cyan-50/40 to-blue-100/60 hover:from-white hover:via-cyan-50/70 hover:to-blue-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque4Detalle', this)" onmouseleave="ocultarBloque('bloque4Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-cyan-400/15 blur-2xl group-hover:bg-cyan-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B4</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">4 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 4</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque4Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 4</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 6, 16, 33 y 34.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C06', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C06</span></div>
+              <div onclick="seleccionarCelda('C16', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C16</span></div>
+              <div onclick="seleccionarCelda('C33', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C33</span></div>
+              <div onclick="seleccionarCelda('C34', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C34</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 5 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[4] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-blue-50/50 to-indigo-100/60 hover:from-white hover:via-blue-50/80 hover:to-indigo-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque5Detalle', this)" onmouseleave="ocultarBloque('bloque5Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-blue-500/15 blur-2xl group-hover:bg-blue-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 to-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B5</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">6 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 5</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque5Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 5</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 7, 8, 12, 13, 17 y 18.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C07', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C07</span></div>
+              <div onclick="seleccionarCelda('C08', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C08</span></div>
+              <div onclick="seleccionarCelda('C12', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C12</span></div>
+              <div onclick="seleccionarCelda('C13', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C13</span></div>
+              <div onclick="seleccionarCelda('C17', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C17</span></div>
+              <div onclick="seleccionarCelda('C18', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C18</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 6 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[4] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-indigo-50/50 to-sky-100/60 hover:from-white hover:via-indigo-50/80 hover:to-sky-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque6Detalle', this)" onmouseleave="ocultarBloque('bloque6Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-indigo-500/15 blur-2xl group-hover:bg-indigo-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-sky-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B6</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">6 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 6</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque6Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 6</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 9, 10, 14, 15, 19 y 20.</p>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C09', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C09</span></div>
+              <div onclick="seleccionarCelda('C10', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C10</span></div>
+              <div onclick="seleccionarCelda('C14', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C14</span></div>
+              <div onclick="seleccionarCelda('C15', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C15</span></div>
+              <div onclick="seleccionarCelda('C19', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C19</span></div>
+              <div onclick="seleccionarCelda('C20', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C20</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 7 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.6] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-sky-50/40 to-indigo-100/60 hover:from-white hover:via-sky-50/70 hover:to-indigo-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque7Detalle', this)" onmouseleave="ocultarBloque('bloque7Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-sky-400/15 blur-2xl group-hover:bg-sky-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-500 to-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B7</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">4 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 7</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque7Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 7</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 21, 26, 35 y 36.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C21', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C21</span></div>
+              <div onclick="seleccionarCelda('C26', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C26</span></div>
+              <div onclick="seleccionarCelda('C35', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C35</span></div>
+              <div onclick="seleccionarCelda('C36', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C36</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 8 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.6] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-blue-50/40 to-cyan-100/60 hover:from-white hover:via-blue-50/70 hover:to-cyan-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque8Detalle', this)" onmouseleave="ocultarBloque('bloque8Detalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-blue-400/15 blur-2xl group-hover:bg-blue-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B8</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">4 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 8</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque8Detalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 8</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 22, 23, 27 y 28.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C22', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C22</span></div>
+              <div onclick="seleccionarCelda('C23', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C23</span></div>
+              <div onclick="seleccionarCelda('C27', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C27</span></div>
+              <div onclick="seleccionarCelda('C28', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C28</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BLOQUE 9 -->
+        <div class="bloque-card lg:flex-1 lg:hover:flex-[3.6] h-[270px] lg:h-[320px] rounded-2xl border border-slate-200/90 hover:border-blue-400 bg-gradient-to-b from-white via-indigo-50/40 to-blue-100/60 hover:from-white hover:via-indigo-50/70 hover:to-blue-100/80 shadow-xs hover:shadow-xl hover:shadow-blue-900/10 cursor-pointer group relative overflow-hidden flex flex-col justify-between p-4 min-w-0" onmouseenter="mostrarBloque('bloque7bDetalle', this)" onmouseleave="ocultarBloque('bloque7bDetalle', this)">
+          <div class="absolute inset-0 z-0 opacity-15 group-hover:opacity-30 group-hover:brightness-90 transition-all duration-500 pointer-events-none overflow-hidden">
+            <img src="https://designsystemocj.github.io/SMRSytem-DashBoard/layoutbloques.jpg" alt="Layout Bloque" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-slate-950/0 group-hover:bg-slate-950/15 transition-colors duration-500"></div>
+          </div>
+          <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-indigo-400/15 blur-2xl group-hover:bg-indigo-500/25 group-hover:scale-125 transition-all duration-700 pointer-events-none"></div>
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+
+          <div class="relative z-10 flex items-center justify-center lg:group-hover:justify-between">
+            <span class="px-2.5 py-1 rounded-xl bg-white/90 group-hover:bg-blue-600 text-blue-700 group-hover:text-white font-extrabold text-xs shadow-2xs border border-blue-100 group-hover:border-blue-600 transition-colors">B9</span>
+            <span class="hidden lg:group-hover:inline-block text-[11px] font-bold text-blue-600 bg-white/80 px-2.5 py-0.5 rounded-full border border-blue-100">4 Celdas</span>
+          </div>
+
+          <div class="bloque-titulo-compacto absolute inset-x-0 bottom-5 text-center px-2 z-10">
+            <p class="font-extrabold text-slate-800 text-sm tracking-tight truncate">Bloque 9</p>
+            <div class="w-5 h-0.5 bg-blue-400/60 mx-auto mt-1.5 rounded-full"></div>
+          </div>
+
+          <div id="bloque7bDetalle" class="bloque-detalle bloque-contenido-expandido relative z-20 mt-auto flex flex-col justify-end">
+            <div class="mb-3">
+              <h3 class="font-extrabold text-slate-900 text-lg tracking-tight leading-none">Bloque 9</h3>
+              <p class="text-xs text-slate-600 mt-1 font-medium">Celdas 24, 25, 29 y 30.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 pt-2.5 border-t border-slate-200/70">
+              <div onclick="seleccionarCelda('C24', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C24</span></div>
+              <div onclick="seleccionarCelda('C25', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C25</span></div>
+              <div onclick="seleccionarCelda('C29', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C29</span></div>
+              <div onclick="seleccionarCelda('C30', event)" class="celda-btn bg-white/95 hover:bg-blue-600 border border-slate-200/90 hover:border-blue-600 py-2 px-1 rounded-xl text-center shadow-2xs group/celda"><span class="text-xs font-extrabold text-slate-800 group-hover/celda:text-white">C30</span></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </div>
 
-    <!-- 3. SECCIÓN DE GESTIÓN DE DOCUMENTOS Y TABLA HISTÓRICA (DIVIDIDA EN DOS CONTENEDORES EN LÍNEA) -->
+    <!-- 3. SECCIÓN DE GESTIÓN DE DOCUMENTOS Y TABLA HISTÓRICA -->
     <section id="seccionDocumentos" class="bg-white/90 backdrop-blur-md rounded-2xl p-6 shadow-sm border border-slate-200/70 mt-8 hidden">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 mb-6">
         <div>
@@ -195,7 +454,6 @@
         </button>
       </div>
 
-      <!-- Contenedores distribuidos en la misma línea (Grid de 2 columnas en pantallas medianas y superiores) -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
         
         <!-- CONTENEDOR 1: Carga de Documento -->
@@ -222,7 +480,7 @@
           <div class="flex items-center justify-between mb-3.5">
             <div>
               <h3 class="font-extrabold text-slate-900 text-sm tracking-tight">Historial de Documentos Guardados</h3>
-              <p class="text-xs text-slate-400 mt-0.5">Ordenado del más reciente al más antiguo</p>
+              <p class="text-xs text-slate-400 mt-0.5"></p>
             </div>
             <span class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-600 bg-blue-50/80 border border-blue-100 px-3 py-1 rounded-full">
               <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Sincronizado en tiempo real
@@ -252,7 +510,7 @@
 
   </div>
 
-  <!-- SCRIPT CONECTADO A SUPABASE (BASE DE DATOS + STORAGE BUCKET 'dimens') -->
+  <!-- SCRIPT CONECTADO A SUPABASE -->
   <script>
     const SUPABASE_URL = 'https://oycvzlnwwhpdlmmofrhd.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_1NwNxqZ7zkQXIFRUkn6G3A_RGIdZbHP';
@@ -263,19 +521,11 @@
     let celdaSeleccionadaActual = '';
 
     function mostrarBloque(idDetalleTarget, cardElementTarget) {
-      const detalleTarget = document.getElementById(idDetalleTarget);
-      if (detalleTarget) {
-        detalleTarget.classList.remove('hidden');
-      }
-      cardElementTarget.classList.add('ring-2', 'ring-blue-400', 'border-blue-400', 'z-10', 'bg-white', 'shadow-xl');
+      cardElementTarget.classList.add('is-expanded', 'ring-2', 'ring-blue-400/60', 'z-20');
     }
 
     function ocultarBloque(idDetalleTarget, cardElementTarget) {
-      const detalleTarget = document.getElementById(idDetalleTarget);
-      if (detalleTarget) {
-        detalleTarget.classList.add('hidden');
-      }
-      cardElementTarget.classList.remove('ring-2', 'ring-blue-400', 'border-blue-400', 'z-10', 'bg-white', 'shadow-xl');
+      cardElementTarget.classList.remove('is-expanded', 'ring-2', 'ring-blue-400/60', 'z-20');
     }
 
     function seleccionarCelda(nombreCelda, event) {
@@ -307,10 +557,8 @@
       const archivo = input.files[0];
       const ahora = new Date();
       
-      // Nombre único para el bucket 'dimens'
       const nombreUnico = `${Date.now()}_${archivo.name.replace(/\s+/g, '_')}`;
 
-      // 1. SUBIR EL ARCHIVO AL BUCKET 'dimens'
       const { data: storageData, error: storageError } = await _supabase.storage
         .from('dimens')
         .upload(nombreUnico, archivo);
@@ -321,7 +569,6 @@
         return;
       }
 
-      // 2. CONSTRUCCIÓN EXACTA DE LA URL PÚBLICA PARA ABRIR EL ARCHIVO
       const urlArchivo = `${SUPABASE_URL}/storage/v1/object/public/dimens/${nombreUnico}`;
 
       const fechaFormateada = ahora.toLocaleString('es-MX', {
@@ -333,7 +580,6 @@
         second: '2-digit'
       });
 
-      // 3. GUARDAR LOS DATOS Y LA URL EN LA TABLA 'historial_celdas'
       const nuevoRegistro = {
         celda: celdaSeleccionadaActual,
         nombre_archivo: archivo.name,
@@ -353,8 +599,6 @@
       }
 
       input.value = '';
-      
-      // 4. ACTUALIZAR AUTOMÁTICAMENTE LA TABLA DE HISTORIAL EN PANTALLA
       renderizarTablaHistorial();
       alert('¡Documento guardado exitosamente y disponible en el historial!');
     }
