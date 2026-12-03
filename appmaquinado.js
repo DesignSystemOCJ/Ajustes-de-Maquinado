@@ -125,8 +125,10 @@ function inicializarTecladoNumerico() {
 
   btnCalculadora.addEventListener('click', (e) => {
     e.stopPropagation();
-    miniTeclado.classList.remove('hidden');
-    medicionInput.focus();
+    const seAbrio = miniTeclado.classList.toggle('hidden') === false;
+    if (seAbrio) {
+      medicionInput.focus();
+    }
   });
 
   medicionInput.addEventListener('keydown', (e) => {
@@ -2007,7 +2009,7 @@ async function manejarSeleccionElemento(caracteristicaVal) {
         }
       }
       
-      if (txtEjemplo) txtEjemplo.textContent = op.Ejemplo ? `Objetivo: ${op.Ejemplo}` : 'Objetivo: -';
+      if (txtEjemplo) txtEjemplo.textContent = op.Ejemplo ? `Ejemplo: ${op.Ejemplo}` : 'Ejemplo: -';
 
       const contenedorNotasPadre = document.getElementById('panelNotas');
       const txtNotas = document.getElementById('txtNotasVisual');
@@ -2061,7 +2063,7 @@ function limpiarPanelAjustesDerecha() {
   const txtAfect = document.getElementById('txtPosiblesAfect');
   
   if (txtAjustes) txtAjustes.textContent = '-';
-  if (txtEjemplo) txtEjemplo.textContent = 'Objetivo: -';
+  if (txtEjemplo) txtEjemplo.textContent = 'Ejemplo: -';
   if (txtNotas) txtNotas.textContent = '-';
   if (txtAfect) txtAfect.innerHTML = '';
 
